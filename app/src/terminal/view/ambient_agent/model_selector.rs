@@ -61,6 +61,7 @@ const SEARCH_FOOTER_TOP_MARGIN: f32 = 4.;
 const SEARCH_PLACEHOLDER_TEXT: &str = "Search models";
 
 const BUTTON_TOOLTIP: &str = "Choose agent model";
+const FOLLOWUP_UNSUPPORTED_TOOLTIP: &str = "Model selection for follow-ups is not supported";
 
 const NO_RESULTS_LABEL: &str = "No results";
 
@@ -296,6 +297,12 @@ impl ModelSelector {
             .is_none_or(|m| m.as_ref(app).is_configuring_ambient_agent())
     }
 
+    fn is_followup_input(&self, app: &AppContext) -> bool {
+        self.ambient_agent_model
+            .as_ref()
+            .is_some_and(|m| m.as_ref(app).is_ready_for_cloud_followup_prompt())
+    }
+
     pub fn is_menu_open(&self) -> bool {
         self.is_menu_open
     }
@@ -379,8 +386,14 @@ impl ModelSelector {
 
     fn refresh_button(&mut self, ctx: &mut ViewContext<Self>) {
         let is_configuring = self.is_configuring(ctx);
+        let tooltip = if self.is_followup_input(ctx) {
+            FOLLOWUP_UNSUPPORTED_TOOLTIP
+        } else {
+            BUTTON_TOOLTIP
+        };
         self.button.update(ctx, |button, ctx| {
             button.set_disabled(!is_configuring, ctx);
+            button.set_tooltip(Some(tooltip), ctx);
         });
 
         let active_label = match self.active_harness(ctx) {
